@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Sword, Heart, Zap, Shield } from 'lucide-react';
+import { Heart, Zap } from 'lucide-react';
 import { getRandomMonsterFromTier, getMonsterEmoji, getMonsterSpritePath } from './data/monsters';
 import { MonsterTier } from './types/monsters';
 import { BattleCalculations } from './utils/damageCalculations';
+import { ClassType, getClass } from './data/classes';
 
 // Helper to randomly select from Trash or Common tier
 const getRandomEnemy = () => {
@@ -12,10 +13,26 @@ const getRandomEnemy = () => {
 
 const FF6Battle = () => {
   const [characters, setCharacters] = useState([
-    { id: 1, name: 'Wax', hp: 850, maxHp: 850, mp: 120, maxMp: 120, atb: 0, speed: 35, sprite: '🗡️', atk: 50, def: 30, mat: 25, mdf: 20 },
-    { id: 2, name: 'Wayne', hp: 720, maxHp: 720, mp: 80, maxMp: 80, atb: 15, speed: 42, sprite: '🗡️', atk: 45, def: 25, mat: 20, mdf: 18 },
-    { id: 3, name: 'Steris', hp: 900, maxHp: 900, mp: 60, maxMp: 60, atb: 8, speed: 28, sprite: '🛡️', atk: 40, def: 45, mat: 15, mdf: 35 },
-    { id: 4, name: 'Marasi', hp: 950, maxHp: 950, mp: 70, maxMp: 70, atb: 22, speed: 38, sprite: '👊', atk: 55, def: 28, mat: 30, mdf: 22 }
+    {
+      id: 1, name: 'Wax', classType: ClassType.Mistborn,
+      hp: 850, maxHp: 850, mp: 120, maxMp: 120, atb: 0, speed: 35,
+      sprite: '⭐', atk: 50, def: 30, mat: 25, mdf: 20
+    },
+    {
+      id: 2, name: 'Wayne', classType: ClassType.Coinshot,
+      hp: 720, maxHp: 720, mp: 80, maxMp: 80, atb: 15, speed: 42,
+      sprite: '💨', atk: 45, def: 25, mat: 20, mdf: 18
+    },
+    {
+      id: 3, name: 'Steris', classType: ClassType.Keeper,
+      hp: 900, maxHp: 900, mp: 60, maxMp: 60, atb: 8, speed: 28,
+      sprite: '🛡️', atk: 40, def: 45, mat: 15, mdf: 35
+    },
+    {
+      id: 4, name: 'Marasi', classType: ClassType.Soother,
+      hp: 950, maxHp: 950, mp: 70, maxMp: 70, atb: 22, speed: 38,
+      sprite: '🌟', atk: 55, def: 28, mat: 30, mdf: 22
+    }
   ]);
 
   // Initialize with random monster from database
@@ -43,11 +60,12 @@ const FF6Battle = () => {
   const [shakeMonster, setShakeMonster] = useState(false);
   const [spriteError, setSpriteError] = useState(false);
 
-  const menuItems = [
-    { label: 'Steel Push', icon: Sword, action: 'attack' },
-    { label: 'Burn Pewter', icon: Zap, action: 'magic' },
-    { label: 'Duralumin Flare', icon: Shield, action: 'skill' }
-  ];
+  // Get abilities for the current character
+  const getCharacterAbilities = (char) => {
+    if (!char) return [];
+    const characterClass = getClass(char.classType);
+    return characterClass ? characterClass.abilities : [];
+  };
 
   const addLog = (msg) => {
     setBattleLog(prev => [...prev.slice(-4), msg]);
@@ -58,15 +76,18 @@ const FF6Battle = () => {
     const handleKeyDown = (e) => {
       if (!currentTurn || currentTurn.type !== 'character') return;
 
+      const char = characters.find(c => c.id === currentTurn.id);
+      const abilities = getCharacterAbilities(char);
+
       if (e.key === 'ArrowUp') {
         e.preventDefault();
-        setSelectedMenuItem(prev => (prev - 1 + menuItems.length) % menuItems.length);
+        setSelectedMenuItem(prev => (prev - 1 + abilities.length) % abilities.length);
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
-        setSelectedMenuItem(prev => (prev + 1) % menuItems.length);
+        setSelectedMenuItem(prev => (prev + 1) % abilities.length);
       } else if (e.key === 'Enter') {
         e.preventDefault();
-        executeAction(menuItems[selectedMenuItem].action);
+        executeAbility(abilities[selectedMenuItem]);
       }
     };
 
@@ -181,67 +202,81 @@ const FF6Battle = () => {
     }, 800);
   };
 
-  const executeAction = (actionType) => {
-    if (!currentTurn || currentTurn.type !== 'character') return;
+  const executeAbility = (ability) => {
+    if (!currentTurn || currentTurn.type !== 'character' || !ability) return;
 
     const char = characters.find(c => c.id === currentTurn.id);
-    let damage = 0;
-    let isCritical = false;
 
-    switch(actionType) {
-      case 'attack':
-        // Use real physical damage formula from ShatteredFate
-        const attackResult = BattleCalculations.characterAttack(char, monster);
-        damage = attackResult.damage;
-        isCritical = attackResult.isCritical;
-        if (isCritical) {
-          addLog(`Critical hit!`);
-        }
-        break;
-      case 'magic':
-        if (char.mp < 20) {
-          addLog(`${char.name} doesn't have enough MP!`);
-          setCharacters(prev => prev.map(c =>
-            c.id === currentTurn.id ? { ...c, atb: 0 } : c
-          ));
-          setCurrentTurn(null);
-          return;
-        }
-        // Use real magic damage formula from ShatteredFate
-        const magicResult = BattleCalculations.characterMagic(char, monster);
-        damage = magicResult.damage;
-        setCharacters(prev => prev.map(c =>
-          c.id === currentTurn.id ? { ...c, mp: c.mp - 20 } : c
-        ));
-        break;
-      case 'skill':
-        // Use physical attack formula for skills
-        const skillResult = BattleCalculations.characterAttack(char, monster);
-        damage = skillResult.damage;
-        isCritical = skillResult.isCritical;
-        if (isCritical) {
-          addLog(`Critical hit!`);
-        }
-        break;
-      default:
-        break;
+    // Check MP cost
+    if (char.mp < ability.mpCost) {
+      addLog(`${char.name} doesn't have enough MP!`);
+      setCharacters(prev => prev.map(c =>
+        c.id === currentTurn.id ? { ...c, atb: 0 } : c
+      ));
+      setCurrentTurn(null);
+      return;
     }
 
-    setShakeMonster(true);
-    setAnimating(`monster`);
-    setTimeout(() => {
-      setShakeMonster(false);
-      setAnimating(null);
-    }, 300);
+    // Deduct MP cost
+    if (ability.mpCost > 0) {
+      setCharacters(prev => prev.map(c =>
+        c.id === currentTurn.id ? { ...c, mp: c.mp - ability.mpCost } : c
+      ));
+    }
 
-    setMonster(prev => ({ ...prev, hp: Math.max(0, prev.hp - damage) }));
-    
-    const actionName = actionType === 'attack' ? 'uses Steel Push' : actionType === 'magic' ? 'burns Pewter' : 'flares Duralumin';
-    addLog(`${char.name} ${actionName} for ${damage} damage!`);
+    let damage = 0;
+    let isCritical = false;
+    let healing = 0;
+
+    // Handle different ability types
+    if (ability.type === 'physical') {
+      const result = BattleCalculations.characterAttack(char, monster);
+      damage = Math.floor(result.damage * (ability.damageMultiplier / 4));
+      isCritical = result.isCritical;
+      if (isCritical) {
+        addLog(`Critical hit!`);
+      }
+
+      setShakeMonster(true);
+      setAnimating(`monster`);
+      setTimeout(() => {
+        setShakeMonster(false);
+        setAnimating(null);
+      }, 300);
+
+      setMonster(prev => ({ ...prev, hp: Math.max(0, prev.hp - damage) }));
+      addLog(`${char.name} uses ${ability.name} for ${damage} damage!`);
+    }
+    else if (ability.type === 'magic') {
+      const result = BattleCalculations.characterMagic(char, monster);
+      damage = result.damage;
+
+      setShakeMonster(true);
+      setAnimating(`monster`);
+      setTimeout(() => {
+        setShakeMonster(false);
+        setAnimating(null);
+      }, 300);
+
+      setMonster(prev => ({ ...prev, hp: Math.max(0, prev.hp - damage) }));
+      addLog(`${char.name} uses ${ability.name} for ${damage} damage!`);
+    }
+    else if (ability.type === 'heal') {
+      healing = ability.healing || 0;
+      // For now, heal self (will expand for target selection later)
+      setCharacters(prev => prev.map(c =>
+        c.id === currentTurn.id ? { ...c, hp: Math.min(c.maxHp, c.hp + healing) } : c
+      ));
+      addLog(`${char.name} uses ${ability.name} and restores ${healing} HP!`);
+    }
+    else if (ability.type === 'buff' || ability.type === 'debuff') {
+      // Simplified buff system - just log for now
+      addLog(`${char.name} uses ${ability.name}!`);
+    }
 
     // Reset character ATB and clear turn
     setTimeout(() => {
-      setCharacters(prev => prev.map(c => 
+      setCharacters(prev => prev.map(c =>
         c.id === currentTurn.id ? { ...c, atb: 0 } : c
       ));
       setCurrentTurn(null);
@@ -259,65 +294,47 @@ const FF6Battle = () => {
     };
   }, []);
 
-  // Handle tab/window close
-  useEffect(() => {
-    const handleBeforeUnload = (e) => {
-      // Chrome requires returnValue to be set
-      e.preventDefault();
-      e.returnValue = '';
-    };
+  const startNewBattle = () => {
+    // Get a new random monster
+    const newMonsterData = getRandomEnemy();
 
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, []);
+    // Reset monster state
+    setMonster({
+      name: newMonsterData.name,
+      hp: newMonsterData.stats.hp,
+      maxHp: newMonsterData.stats.hp,
+      atb: 0,
+      speed: newMonsterData.stats.agi,
+      sprite: getMonsterEmoji(newMonsterData),
+      spritePath: getMonsterSpritePath(newMonsterData),
+      tier: newMonsterData.tier,
+      atk: newMonsterData.stats.atk,
+      def: newMonsterData.stats.def,
+      mat: newMonsterData.stats.mat,
+      mdf: newMonsterData.stats.mdf
+    });
 
-  const handleNewBattle = () => {
-    window.location.reload();
-  };
+    // Reset characters to full HP/MP
+    setCharacters(prev => prev.map(c => ({
+      ...c,
+      hp: c.maxHp,
+      mp: c.maxMp,
+      atb: Math.random() * 30 // Random starting ATB
+    })));
 
-  const handleStopServer = () => {
-    // Show instructions modal
-    const message = `🛑 STOP DEVELOPMENT SERVER\n\nTo stop the server, you have 3 options:\n\n1. In the terminal where you ran 'npm start':\n   Press: Ctrl+C\n\n2. Run this command in a new terminal:\n   npm run stop\n\n3. Manually kill the port:\n   npx kill-port 3000\n\nClick OK to see the shutdown page with instructions.`;
-
-    if (window.confirm(message)) {
-      // Navigate to shutdown instructions page
-      window.location.href = '/shutdown.html';
-
-      // Log instructions to console
-      console.clear();
-      console.log('%c🛑 SERVER SHUTDOWN REQUESTED', 'color: red; font-size: 24px; font-weight: bold; padding: 10px; background: #fff;');
-      console.log('');
-      console.log('%c📝 How to stop the server:', 'color: yellow; font-size: 18px; font-weight: bold;');
-      console.log('');
-      console.log('%c1. Press Ctrl+C in the terminal where npm start is running', 'color: white; font-size: 14px;');
-      console.log('%c2. Run: npm run stop', 'color: cyan; font-size: 14px; font-family: monospace; background: #222; padding: 5px;');
-      console.log('%c3. Run: npx kill-port 3000', 'color: cyan; font-size: 14px; font-family: monospace; background: #222; padding: 5px;');
-    }
+    // Reset battle state
+    setTurnQueue([]);
+    setCurrentTurn(null);
+    setSelectedMenuItem(0);
+    setBattleLog([`Battle Start! A wild ${newMonsterData.name} appears!`]);
+    setAnimating(null);
+    setShakeMonster(false);
+    setSpriteError(false);
   };
 
   return (
     <div className="w-full h-screen bg-gradient-to-b from-purple-900 via-blue-900 to-black flex items-center justify-center p-4 font-mono">
       <div className="w-full max-w-6xl h-full max-h-[800px] relative">
-
-        {/* Control Buttons - Top Right */}
-        <div className="absolute top-4 right-4 z-50 flex gap-2">
-          <button
-            onClick={handleNewBattle}
-            className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 border-2 border-purple-400 font-bold transition-all hover:scale-105 flex items-center gap-2"
-            title="Start a new battle with a random enemy"
-          >
-            <span>🔄</span>
-            <span>New Battle</span>
-          </button>
-          <button
-            onClick={handleStopServer}
-            className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 border-2 border-red-400 font-bold transition-all hover:scale-105 flex items-center gap-2"
-            title="Stop the development server"
-          >
-            <span>🛑</span>
-            <span>Stop Server</span>
-          </button>
-        </div>
 
         {/* Battle Scene */}
         <div className="absolute inset-0 flex items-center justify-between px-16">
@@ -366,7 +383,8 @@ const FF6Battle = () => {
           <div className="flex flex-col gap-4">
             {characters.map((char) => {
               const isActiveTurn = currentTurn?.type === 'character' && currentTurn.id === char.id;
-              
+              const characterClass = getClass(char.classType);
+
               return (
                 <div key={char.id} className="flex items-center gap-3">
                   <div className={`text-4xl transition-all duration-300 ${
@@ -376,11 +394,14 @@ const FF6Battle = () => {
                   }`}>
                     {char.sprite}
                   </div>
-                  
+
                   <div className={`bg-black/70 border-2 p-2 min-w-[250px] transition-all ${
                     isActiveTurn ? 'border-yellow-400 shadow-lg shadow-yellow-400/50' : 'border-blue-500'
                   }`}>
-                    <div className="text-cyan-300 text-sm font-bold">{char.name}</div>
+                    <div className="text-cyan-300 text-sm font-bold">
+                      {char.name}
+                      <span className="ml-2 text-xs text-gray-400">({characterClass?.name})</span>
+                    </div>
                     
                     {/* HP Bar */}
                     <div className="flex items-center gap-2 mt-1">
@@ -424,40 +445,56 @@ const FF6Battle = () => {
         </div>
 
         {/* Command Menu */}
-        {currentTurn?.type === 'character' && !battleOver && (
-          <div className="absolute bottom-24 left-1/2 transform -translate-x-1/2 bg-black/95 border-4 border-yellow-500 p-4 min-w-[400px]">
-            <div className="text-yellow-300 text-lg mb-3 text-center font-bold">
-              {characters.find(c => c.id === currentTurn.id)?.name}'s Turn
+        {currentTurn?.type === 'character' && !battleOver && (() => {
+          const char = characters.find(c => c.id === currentTurn.id);
+          const abilities = getCharacterAbilities(char);
+          const characterClass = getClass(char?.classType);
+
+          return (
+            <div className="absolute bottom-24 left-1/2 transform -translate-x-1/2 bg-black/95 border-4 border-yellow-500 p-4 min-w-[400px]">
+              <div className="text-yellow-300 text-lg mb-3 text-center font-bold">
+                {char?.name}'s Turn
+                <span className="text-sm text-gray-400 ml-2">({characterClass?.name})</span>
+              </div>
+              <div className="space-y-2">
+                {abilities.map((ability, idx) => {
+                  const isSelected = idx === selectedMenuItem;
+                  const canAfford = char.mp >= ability.mpCost;
+                  return (
+                    <button
+                      key={ability.id}
+                      onClick={() => {
+                        setSelectedMenuItem(idx);
+                        executeAbility(ability);
+                      }}
+                      disabled={!canAfford}
+                      className={`w-full flex items-center gap-3 px-4 py-3 border-2 transition-all ${
+                        !canAfford
+                          ? 'bg-gray-900 border-gray-700 text-gray-600 cursor-not-allowed'
+                          : isSelected
+                            ? 'bg-blue-700 border-yellow-400 text-white scale-105'
+                            : 'bg-gray-800 border-gray-600 text-gray-300 hover:bg-gray-700'
+                      }`}
+                    >
+                      <span className="text-2xl">{ability.icon}</span>
+                      <div className="flex-1 text-left">
+                        <div className="text-lg font-bold">{ability.name}</div>
+                        <div className="text-xs text-gray-400">{ability.description}</div>
+                      </div>
+                      <div className="text-sm text-cyan-400">
+                        {ability.mpCost > 0 ? `${ability.mpCost} MP` : 'Free'}
+                      </div>
+                      {isSelected && <span className="ml-2 text-yellow-400">◀</span>}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="text-gray-400 text-xs mt-3 text-center">
+                Use ↑↓ arrows and Enter, or click to select
+              </div>
             </div>
-            <div className="space-y-2">
-              {menuItems.map((item, idx) => {
-                const Icon = item.icon;
-                const isSelected = idx === selectedMenuItem;
-                return (
-                  <button
-                    key={idx}
-                    onClick={() => {
-                      setSelectedMenuItem(idx);
-                      executeAction(item.action);
-                    }}
-                    className={`w-full flex items-center gap-3 px-4 py-3 border-2 transition-all ${
-                      isSelected 
-                        ? 'bg-blue-700 border-yellow-400 text-white scale-105' 
-                        : 'bg-gray-800 border-gray-600 text-gray-300 hover:bg-gray-700'
-                    }`}
-                  >
-                    <Icon className="w-5 h-5" />
-                    <span className="text-lg font-bold">{item.label}</span>
-                    {isSelected && <span className="ml-auto text-yellow-400">◀</span>}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="text-gray-400 text-xs mt-3 text-center">
-              Use ↑↓ arrows and Enter, or click to select
-            </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* Battle Log */}
         <div className="absolute bottom-0 left-0 right-0 bg-black/90 border-t-4 border-yellow-500 p-4">
@@ -479,10 +516,10 @@ const FF6Battle = () => {
                 {monster.hp <= 0 ? 'The party is victorious!' : 'The party has fallen...'}
               </div>
               <button
-                onClick={handleNewBattle}
+                onClick={startNewBattle}
                 className="mt-6 bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 border-2 border-blue-400 transition-colors font-bold"
               >
-                🔄 Restart Battle
+                ⚔️ New Battle
               </button>
             </div>
           </div>
