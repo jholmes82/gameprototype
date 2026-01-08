@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Sword, Heart, Zap, Shield } from 'lucide-react';
 import { getRandomMonsterFromTier, getMonsterEmoji, getMonsterSpritePath } from './data/monsters';
 import { MonsterTier } from './types/monsters';
+import { BattleCalculations } from './utils/damageCalculations';
 
 // Helper to randomly select from Trash or Common tier
 const getRandomEnemy = () => {
@@ -11,10 +12,10 @@ const getRandomEnemy = () => {
 
 const FF6Battle = () => {
   const [characters, setCharacters] = useState([
-    { id: 1, name: 'Wax', hp: 850, maxHp: 850, mp: 120, maxMp: 120, atb: 0, speed: 35, sprite: '🗡️' },
-    { id: 2, name: 'Wayne', hp: 720, maxHp: 720, mp: 80, maxMp: 80, atb: 15, speed: 42, sprite: '🗡️' },
-    { id: 3, name: 'Steris', hp: 900, maxHp: 900, mp: 60, maxMp: 60, atb: 8, speed: 28, sprite: '🛡️' },
-    { id: 4, name: 'Marasi', hp: 950, maxHp: 950, mp: 70, maxMp: 70, atb: 22, speed: 38, sprite: '👊' }
+    { id: 1, name: 'Wax', hp: 850, maxHp: 850, mp: 120, maxMp: 120, atb: 0, speed: 35, sprite: '🗡️', atk: 50, def: 30, mat: 25, mdf: 20 },
+    { id: 2, name: 'Wayne', hp: 720, maxHp: 720, mp: 80, maxMp: 80, atb: 15, speed: 42, sprite: '🗡️', atk: 45, def: 25, mat: 20, mdf: 18 },
+    { id: 3, name: 'Steris', hp: 900, maxHp: 900, mp: 60, maxMp: 60, atb: 8, speed: 28, sprite: '🛡️', atk: 40, def: 45, mat: 15, mdf: 35 },
+    { id: 4, name: 'Marasi', hp: 950, maxHp: 950, mp: 70, maxMp: 70, atb: 22, speed: 38, sprite: '👊', atk: 55, def: 28, mat: 30, mdf: 22 }
   ]);
 
   // Initialize with random monster from database
@@ -27,7 +28,11 @@ const FF6Battle = () => {
     speed: monsterData.stats.agi,
     sprite: getMonsterEmoji(monsterData),
     spritePath: getMonsterSpritePath(monsterData),
-    tier: monsterData.tier
+    tier: monsterData.tier,
+    atk: monsterData.stats.atk,
+    def: monsterData.stats.def,
+    mat: monsterData.stats.mat,
+    mdf: monsterData.stats.mdf
   });
 
   const [turnQueue, setTurnQueue] = useState([]);
@@ -155,7 +160,10 @@ const FF6Battle = () => {
     if (aliveChars.length === 0) return;
 
     const target = aliveChars[Math.floor(Math.random() * aliveChars.length)];
-    const damage = Math.floor(Math.random() * 150) + 100;
+
+    // Use real damage formula from ShatteredFate
+    const damageResult = BattleCalculations.monsterAttack(monster, target);
+    const damage = damageResult.damage;
 
     setAnimating(`char-${target.id}`);
     setTimeout(() => setAnimating(null), 300);
@@ -178,10 +186,17 @@ const FF6Battle = () => {
 
     const char = characters.find(c => c.id === currentTurn.id);
     let damage = 0;
+    let isCritical = false;
 
     switch(actionType) {
       case 'attack':
-        damage = Math.floor(Math.random() * 200) + 150;
+        // Use real physical damage formula from ShatteredFate
+        const attackResult = BattleCalculations.characterAttack(char, monster);
+        damage = attackResult.damage;
+        isCritical = attackResult.isCritical;
+        if (isCritical) {
+          addLog(`Critical hit!`);
+        }
         break;
       case 'magic':
         if (char.mp < 20) {
@@ -192,13 +207,21 @@ const FF6Battle = () => {
           setCurrentTurn(null);
           return;
         }
-        damage = Math.floor(Math.random() * 300) + 250;
+        // Use real magic damage formula from ShatteredFate
+        const magicResult = BattleCalculations.characterMagic(char, monster);
+        damage = magicResult.damage;
         setCharacters(prev => prev.map(c =>
           c.id === currentTurn.id ? { ...c, mp: c.mp - 20 } : c
         ));
         break;
       case 'skill':
-        damage = Math.floor(Math.random() * 250) + 200;
+        // Use physical attack formula for skills
+        const skillResult = BattleCalculations.characterAttack(char, monster);
+        damage = skillResult.damage;
+        isCritical = skillResult.isCritical;
+        if (isCritical) {
+          addLog(`Critical hit!`);
+        }
         break;
       default:
         break;
