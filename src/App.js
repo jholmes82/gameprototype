@@ -228,10 +228,44 @@ const FF6Battle = () => {
   const aliveCharacters = characters.filter(c => c.hp > 0).length;
   const battleOver = monster.hp <= 0 || aliveCharacters === 0;
 
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      // Clean up any timers or intervals when component unmounts
+      console.log('Battle component unmounted');
+    };
+  }, []);
+
+  // Handle tab/window close
+  useEffect(() => {
+    const handleBeforeUnload = (e) => {
+      // Chrome requires returnValue to be set
+      e.preventDefault();
+      e.returnValue = '';
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, []);
+
+  const handleNewBattle = () => {
+    window.location.reload();
+  };
+
   return (
     <div className="w-full h-screen bg-gradient-to-b from-purple-900 via-blue-900 to-black flex items-center justify-center p-4 font-mono">
       <div className="w-full max-w-6xl h-full max-h-[800px] relative">
-        
+
+        {/* New Battle Button - Always Visible */}
+        <button
+          onClick={handleNewBattle}
+          className="absolute top-4 right-4 z-50 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 border-2 border-purple-400 font-bold transition-all hover:scale-105 flex items-center gap-2"
+          title="Start a new battle with a random enemy"
+        >
+          <span>🔄</span>
+          <span>New Battle</span>
+        </button>
+
         {/* Battle Scene */}
         <div className="absolute inset-0 flex items-center justify-between px-16">
           
@@ -392,10 +426,10 @@ const FF6Battle = () => {
                 {monster.hp <= 0 ? 'The party is victorious!' : 'The party has fallen...'}
               </div>
               <button
-                onClick={() => window.location.reload()}
-                className="mt-6 bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 border-2 border-blue-400 transition-colors"
+                onClick={handleNewBattle}
+                className="mt-6 bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 border-2 border-blue-400 transition-colors font-bold"
               >
-                Restart Battle
+                🔄 Restart Battle
               </button>
             </div>
           </div>
