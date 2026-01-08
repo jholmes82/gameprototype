@@ -14,24 +14,24 @@ const getRandomEnemy = () => {
 const FF6Battle = () => {
   const [characters, setCharacters] = useState([
     {
-      id: 1, name: 'Wax', classType: ClassType.Mistborn,
-      hp: 850, maxHp: 850, mp: 120, maxMp: 120, atb: 0, speed: 35,
-      sprite: '⭐', atk: 50, def: 30, mat: 25, mdf: 20
+      id: 1, name: 'Erik', classType: ClassType.Paladin,
+      hp: 1100, maxHp: 1100, mp: 100, maxMp: 100, atb: 0, speed: 28,
+      sprite: '🛡️', atk: 55, def: 70, mat: 20, mdf: 48
     },
     {
-      id: 2, name: 'Wayne', classType: ClassType.Coinshot,
-      hp: 720, maxHp: 720, mp: 80, maxMp: 80, atb: 15, speed: 42,
-      sprite: '💨', atk: 45, def: 25, mat: 20, mdf: 18
+      id: 2, name: 'Rosah', classType: ClassType.Rogue,
+      hp: 650, maxHp: 650, mp: 85, maxMp: 85, atb: 15, speed: 56,
+      sprite: '🗡️', atk: 62, def: 24, mat: 20, mdf: 24
     },
     {
-      id: 3, name: 'Steris', classType: ClassType.Keeper,
-      hp: 900, maxHp: 900, mp: 60, maxMp: 60, atb: 8, speed: 28,
-      sprite: '🛡️', atk: 40, def: 45, mat: 15, mdf: 35
+      id: 3, name: 'Frick', classType: ClassType.Archer,
+      hp: 700, maxHp: 700, mp: 90, maxMp: 90, atb: 8, speed: 44,
+      sprite: '🏹', atk: 60, def: 26, mat: 22, mdf: 26
     },
     {
-      id: 4, name: 'Marasi', classType: ClassType.Soother,
-      hp: 950, maxHp: 950, mp: 70, maxMp: 70, atb: 22, speed: 38,
-      sprite: '🌟', atk: 55, def: 28, mat: 30, mdf: 22
+      id: 4, name: 'Frack', classType: ClassType.Caster,
+      hp: 600, maxHp: 600, mp: 140, maxMp: 140, atb: 22, speed: 36,
+      sprite: '🔮', atk: 35, def: 22, mat: 72, mdf: 46
     }
   ]);
 

@@ -4,10 +4,10 @@
  */
 
 export const ClassType = {
-  Mistborn: 'mistborn',
-  Coinshot: 'coinshot',
-  Keeper: 'keeper',
-  Soother: 'soother',
+  Paladin: 'paladin',
+  Rogue: 'rogue',
+  Archer: 'archer',
+  Caster: 'caster',
 };
 
 export const AbilityType = {
