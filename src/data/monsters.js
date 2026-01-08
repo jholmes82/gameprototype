@@ -7,8 +7,6 @@
  */
 
 import {
-  Monster,
-  GameMonster,
   MonsterTier,
   ActionConditionType,
   DropItemKind
@@ -18,7 +16,7 @@ import {
  * Raw monster data converted from RPG Maker format
  * These are the 26 defined enemies from the original game
  */
-export const MONSTERS: GameMonster[] = [
+export const MONSTERS = [
   // ===== TRASH TIER - Basic Enemies =====
   {
     id: 1,
@@ -554,21 +552,21 @@ export const MONSTERS: GameMonster[] = [
 /**
  * Helper function to get monster by ID
  */
-export function getMonsterById(id: number): GameMonster | undefined {
+export function getMonsterById(id) {
   return MONSTERS.find(m => m.id === id);
 }
 
 /**
  * Helper function to get monsters by tier
  */
-export function getMonstersByTier(tier: MonsterTier): GameMonster[] {
+export function getMonstersByTier(tier) {
   return MONSTERS.filter(m => m.tier === tier);
 }
 
 /**
  * Helper function to get random monster from a tier
  */
-export function getRandomMonsterFromTier(tier: MonsterTier): GameMonster | undefined {
+export function getRandomMonsterFromTier(tier) {
   const monsters = getMonstersByTier(tier);
   if (monsters.length === 0) return undefined;
   return monsters[Math.floor(Math.random() * monsters.length)];
@@ -578,7 +576,7 @@ export function getRandomMonsterFromTier(tier: MonsterTier): GameMonster | undef
  * Get asset path for monster sprite
  * This makes it easy to swap out images - just replace the file in public/assets/enemies/
  */
-export function getMonsterSpritePath(monster: GameMonster): string {
+export function getMonsterSpritePath(monster) {
   // If custom sprite path is set, use that
   if (monster.sprite) {
     return `/assets/enemies/${monster.sprite}`;
@@ -591,6 +589,6 @@ export function getMonsterSpritePath(monster: GameMonster): string {
 /**
  * Get fallback emoji for monster (useful during development/testing)
  */
-export function getMonsterEmoji(monster: GameMonster): string {
+export function getMonsterEmoji(monster) {
   return monster.emoji || '👾';
 }

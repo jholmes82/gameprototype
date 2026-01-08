@@ -1,5 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Sword, Heart, Zap, Shield } from 'lucide-react';
+import { getRandomMonsterFromTier, getMonsterEmoji, getMonsterSpritePath } from './data/monsters';
+import { MonsterTier } from './types/monsters';
+
+// Helper to randomly select from Trash or Common tier
+const getRandomEnemy = () => {
+  const tier = Math.random() < 0.5 ? MonsterTier.Trash : MonsterTier.Common;
+  return getRandomMonsterFromTier(tier);
+};
 
 const FF6Battle = () => {
   const [characters, setCharacters] = useState([
@@ -9,21 +17,26 @@ const FF6Battle = () => {
     { id: 4, name: 'Marasi', hp: 950, maxHp: 950, mp: 70, maxMp: 70, atb: 22, speed: 38, sprite: '👊' }
   ]);
 
+  // Initialize with random monster from database
+  const [monsterData] = useState(() => getRandomEnemy());
   const [monster, setMonster] = useState({
-    name: 'Kelsier',
-    hp: 5000,
-    maxHp: 5000,
+    name: monsterData.name,
+    hp: monsterData.stats.hp,
+    maxHp: monsterData.stats.hp,
     atb: 0,
-    speed: 30,
-    sprite: '👹'
+    speed: monsterData.stats.agi,
+    sprite: getMonsterEmoji(monsterData),
+    spritePath: getMonsterSpritePath(monsterData),
+    tier: monsterData.tier
   });
 
   const [turnQueue, setTurnQueue] = useState([]);
   const [currentTurn, setCurrentTurn] = useState(null);
   const [selectedMenuItem, setSelectedMenuItem] = useState(0);
-  const [battleLog, setBattleLog] = useState(['Battle Start!']);
+  const [battleLog, setBattleLog] = useState([`Battle Start! A wild ${monsterData.name} appears!`]);
   const [animating, setAnimating] = useState(null);
   const [shakeMonster, setShakeMonster] = useState(false);
+  const [spriteError, setSpriteError] = useState(false);
 
   const menuItems = [
     { label: 'Steel Push', icon: Sword, action: 'attack' },
@@ -224,11 +237,23 @@ const FF6Battle = () => {
           
           {/* Monster Side */}
           <div className="relative">
-            <div className={`text-9xl transition-all duration-300 ${shakeMonster ? 'animate-shake' : ''} ${animating === 'monster' ? 'brightness-150' : ''} ${currentTurn?.type === 'monster' ? 'translate-x-8' : ''}`}>
-              {monster.sprite}
+            <div className={`transition-all duration-300 ${shakeMonster ? 'animate-shake' : ''} ${animating === 'monster' ? 'brightness-150' : ''} ${currentTurn?.type === 'monster' ? 'translate-x-8' : ''}`}>
+              {spriteError ? (
+                <div className="text-9xl">{monster.sprite}</div>
+              ) : (
+                <img
+                  src={monster.spritePath}
+                  alt={monster.name}
+                  className="w-48 h-48 object-contain"
+                  onError={() => setSpriteError(true)}
+                />
+              )}
             </div>
             <div className="mt-4 bg-black/70 border-2 border-yellow-500 p-2 min-w-[200px]">
-              <div className="text-yellow-300 text-sm">{monster.name}</div>
+              <div className="text-yellow-300 text-sm font-bold">
+                {monster.name}
+                <span className="ml-2 text-xs text-gray-400">({monster.tier})</span>
+              </div>
               <div className="flex items-center gap-2 mt-1">
                 <Heart className="w-4 h-4 text-red-500" />
                 <div className="flex-1 bg-gray-800 h-3 border border-gray-600">
