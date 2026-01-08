@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Server Stopped</title>
+  <style>
+    body {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      font-family: 'Courier New', monospace;
+      color: white;
+    }
+    .container {
+      text-align: center;
+      padding: 40px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 20px;
+      border: 3px solid rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(10px);
+    }
+    h1 {
+      font-size: 3em;
+      margin: 0 0 20px 0;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+    }
+    p {
+      font-size: 1.2em;
+      margin: 10px 0;
+    }
+    code {
+      background: rgba(0, 0, 0, 0.4);
+      padding: 5px 15px;
+      border-radius: 5px;
+      font-size: 1.1em;
+      display: inline-block;
+      margin-top: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    .footer {
+      margin-top: 30px;
+      font-size: 0.9em;
+      color: rgba(255, 255, 255, 0.7);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🛑 Stop Development Server</h1>
+    <p style="font-size: 1.3em; margin: 20px 0;">Choose one of these methods:</p>
+
+    <div style="text-align: left; max-width: 600px; margin: 0 auto;">
+      <p style="margin: 15px 0;"><strong>Method 1:</strong> In the terminal where you ran npm start</p>
+      <code style="display: block; text-align: center;">Press Ctrl+C</code>
+
+      <p style="margin: 15px 0;"><strong>Method 2:</strong> Run this command in a new terminal</p>
+      <code style="display: block; text-align: center;">npm run stop</code>
+
+      <p style="margin: 15px 0;"><strong>Method 3:</strong> Manually kill the port</p>
+      <code style="display: block; text-align: center;">npx kill-port 3000</code>
+    </div>
+
+    <div class="footer">
+      <p>To restart: <code style="background: rgba(0,0,0,0.6); padding: 3px 10px;">npm start</code></p>
+      <p style="margin-top: 15px; font-size: 0.85em;">After stopping the server, you can close this tab.</p>
+    </div>
+  </div>
+  <script>
+    // Attempt to close the tab after a delay
+    setTimeout(() => {
+      window.close();
+    }, 2000);
+  </script>
+</body>
+</html>

@@ -252,19 +252,49 @@ const FF6Battle = () => {
     window.location.reload();
   };
 
+  const handleStopServer = () => {
+    // Show instructions modal
+    const message = `🛑 STOP DEVELOPMENT SERVER\n\nTo stop the server, you have 3 options:\n\n1. In the terminal where you ran 'npm start':\n   Press: Ctrl+C\n\n2. Run this command in a new terminal:\n   npm run stop\n\n3. Manually kill the port:\n   npx kill-port 3000\n\nClick OK to see the shutdown page with instructions.`;
+
+    if (window.confirm(message)) {
+      // Navigate to shutdown instructions page
+      window.location.href = '/shutdown.html';
+
+      // Log instructions to console
+      console.clear();
+      console.log('%c🛑 SERVER SHUTDOWN REQUESTED', 'color: red; font-size: 24px; font-weight: bold; padding: 10px; background: #fff;');
+      console.log('');
+      console.log('%c📝 How to stop the server:', 'color: yellow; font-size: 18px; font-weight: bold;');
+      console.log('');
+      console.log('%c1. Press Ctrl+C in the terminal where npm start is running', 'color: white; font-size: 14px;');
+      console.log('%c2. Run: npm run stop', 'color: cyan; font-size: 14px; font-family: monospace; background: #222; padding: 5px;');
+      console.log('%c3. Run: npx kill-port 3000', 'color: cyan; font-size: 14px; font-family: monospace; background: #222; padding: 5px;');
+    }
+  };
+
   return (
     <div className="w-full h-screen bg-gradient-to-b from-purple-900 via-blue-900 to-black flex items-center justify-center p-4 font-mono">
       <div className="w-full max-w-6xl h-full max-h-[800px] relative">
 
-        {/* New Battle Button - Always Visible */}
-        <button
-          onClick={handleNewBattle}
-          className="absolute top-4 right-4 z-50 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 border-2 border-purple-400 font-bold transition-all hover:scale-105 flex items-center gap-2"
-          title="Start a new battle with a random enemy"
-        >
-          <span>🔄</span>
-          <span>New Battle</span>
-        </button>
+        {/* Control Buttons - Top Right */}
+        <div className="absolute top-4 right-4 z-50 flex gap-2">
+          <button
+            onClick={handleNewBattle}
+            className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 border-2 border-purple-400 font-bold transition-all hover:scale-105 flex items-center gap-2"
+            title="Start a new battle with a random enemy"
+          >
+            <span>🔄</span>
+            <span>New Battle</span>
+          </button>
+          <button
+            onClick={handleStopServer}
+            className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 border-2 border-red-400 font-bold transition-all hover:scale-105 flex items-center gap-2"
+            title="Stop the development server"
+          >
+            <span>🛑</span>
+            <span>Stop Server</span>
+          </button>
+        </div>
 
         {/* Battle Scene */}
         <div className="absolute inset-0 flex items-center justify-between px-16">
