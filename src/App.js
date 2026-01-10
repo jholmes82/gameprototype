@@ -5,14 +5,35 @@ import { MonsterTier } from './types/monsters';
 import { BattleCalculations } from './utils/damageCalculations';
 import { ClassType, getClass } from './data/classes';
 import CharacterSprite from './components/CharacterSprite';
+import Town from './components/Town';
+import { getRandomSFEnemy } from './data/sfEnemies';
 
-// Helper to randomly select from Trash or Common tier
+// Helper to randomly select from Trash or Common tier (using ShatteredFate enemies)
 const getRandomEnemy = () => {
-  const tier = Math.random() < 0.5 ? MonsterTier.Trash : MonsterTier.Common;
-  return getRandomMonsterFromTier(tier);
+  const tier = Math.random() < 0.5 ? 'trash' : 'common';
+  const sfEnemy = getRandomSFEnemy(tier);
+
+  // Convert to old format for compatibility
+  return {
+    name: sfEnemy.name,
+    tier: sfEnemy.tier,
+    stats: sfEnemy.stats,
+    spritePath: `/assets/sv_enemies/${sfEnemy.spriteName}.png`,
+    emoji: getMonsterEmoji({ tier: sfEnemy.tier }) // Fallback to emoji
+  };
 };
 
-const FF6Battle = () => {
+function App() {
+  const [currentScreen, setCurrentScreen] = useState('town'); // 'town' or 'battle'
+
+  if (currentScreen === 'town') {
+    return <Town onEnterBattle={() => setCurrentScreen('battle')} />;
+  }
+
+  return <FF6Battle onReturnToTown={() => setCurrentScreen('town')} />;
+}
+
+const FF6Battle = ({ onReturnToTown }) => {
   const [characters, setCharacters] = useState([
     {
       id: 1, name: 'Erik', classType: ClassType.Paladin,
@@ -587,4 +608,4 @@ const FF6Battle = () => {
   );
 };
 
-export default FF6Battle;
+export default App;

@@ -1,0 +1,239 @@
+[
+  null,
+  {
+    "id": 1,
+    "battlerName": "ErickBattle",
+    "characterIndex": 1,
+    "characterName": "mainactorswalk",
+    "classId": 1,
+    "equips": [
+      1,
+      0,
+      2,
+      3,
+      0
+    ],
+    "faceIndex": 0,
+    "faceName": "Erikface",
+    "traits": [],
+    "initialLevel": 1,
+    "maxLevel": 99,
+    "name": "Erik",
+    "nickname": "",
+    "note": "",
+    "profile": ""
+  },
+  {
+    "id": 2,
+    "battlerName": "Rosabattle",
+    "characterIndex": 0,
+    "characterName": "mainactorswalk",
+    "classId": 1,
+    "equips": [
+      5,
+      0,
+      2,
+      3,
+      0
+    ],
+    "faceIndex": 0,
+    "faceName": "mainactors",
+    "traits": [
+      {
+        "code": 52,
+        "dataId": 7,
+        "value": 1
+      }
+    ],
+    "initialLevel": 3,
+    "maxLevel": 99,
+    "name": "Rosa",
+    "nickname": "",
+    "note": "",
+    "profile": ""
+  },
+  {
+    "id": 3,
+    "battlerName": "AnnyBattler",
+    "characterIndex": 5,
+    "characterName": "mainactorswalk",
+    "classId": 6,
+    "equips": [
+      4,
+      0,
+      2,
+      3,
+      4
+    ],
+    "faceIndex": 5,
+    "faceName": "mainactors",
+    "traits": [],
+    "initialLevel": 3,
+    "maxLevel": 99,
+    "name": "Anny",
+    "nickname": "",
+    "note": "",
+    "profile": ""
+  },
+  {
+    "id": 4,
+    "battlerName": "Frickbattle",
+    "characterIndex": 2,
+    "characterName": "mainactorswalk",
+    "classId": 7,
+    "equips": [
+      29,
+      1,
+      2,
+      3,
+      4
+    ],
+    "faceIndex": 2,
+    "faceName": "mainactors",
+    "traits": [],
+    "initialLevel": 10,
+    "maxLevel": 99,
+    "name": "Frick",
+    "nickname": "",
+    "note": "",
+    "profile": ""
+  },
+  {
+    "id": 5,
+    "battlerName": "frackbattler",
+    "characterIndex": 3,
+    "characterName": "mainactorswalk",
+    "classId": 7,
+    "equips": [
+      29,
+      0,
+      2,
+      3,
+      4
+    ],
+    "faceIndex": 3,
+    "faceName": "mainactors",
+    "traits": [],
+    "initialLevel": 10,
+    "maxLevel": 99,
+    "name": "Frack",
+    "nickname": "",
+    "note": "",
+    "profile": ""
+  },
+  {
+    "id": 6,
+    "battlerName": "",
+    "characterIndex": 0,
+    "characterName": "",
+    "classId": 1,
+    "equips": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "faceIndex": 0,
+    "faceName": "",
+    "traits": [],
+    "initialLevel": 1,
+    "maxLevel": 99,
+    "name": "Frick and Frack",
+    "nickname": "",
+    "note": "",
+    "profile": ""
+  },
+  {
+    "id": 7,
+    "battlerName": "",
+    "characterIndex": 0,
+    "characterName": "",
+    "classId": 1,
+    "equips": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "faceIndex": 0,
+    "faceName": "",
+    "traits": [],
+    "initialLevel": 1,
+    "maxLevel": 99,
+    "name": "",
+    "nickname": "",
+    "note": "",
+    "profile": ""
+  },
+  {
+    "id": 8,
+    "battlerName": "",
+    "characterIndex": 0,
+    "characterName": "",
+    "classId": 1,
+    "equips": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "faceIndex": 0,
+    "faceName": "",
+    "traits": [],
+    "initialLevel": 1,
+    "maxLevel": 99,
+    "name": "",
+    "nickname": "",
+    "note": "",
+    "profile": ""
+  },
+  {
+    "id": 9,
+    "battlerName": "",
+    "characterIndex": 0,
+    "characterName": "",
+    "classId": 1,
+    "equips": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "faceIndex": 0,
+    "faceName": "",
+    "traits": [],
+    "initialLevel": 1,
+    "maxLevel": 99,
+    "name": "",
+    "nickname": "",
+    "note": "",
+    "profile": ""
+  },
+  {
+    "id": 10,
+    "battlerName": "",
+    "characterIndex": 2,
+    "characterName": "support",
+    "classId": 2,
+    "equips": [
+      19,
+      25,
+      0,
+      36,
+      0
+    ],
+    "faceIndex": 2,
+    "faceName": "support",
+    "traits": [],
+    "initialLevel": 45,
+    "maxLevel": 99,
+    "name": "Captain",
+    "nickname": "",
+    "note": "",
+    "profile": ""
+  }
+]
