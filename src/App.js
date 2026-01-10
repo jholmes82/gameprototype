@@ -4,6 +4,7 @@ import { getRandomMonsterFromTier, getMonsterEmoji, getMonsterSpritePath } from 
 import { MonsterTier } from './types/monsters';
 import { BattleCalculations } from './utils/damageCalculations';
 import { ClassType, getClass } from './data/classes';
+import CharacterSprite from './components/CharacterSprite';
 
 // Helper to randomly select from Trash or Common tier
 const getRandomEnemy = () => {
@@ -57,6 +58,7 @@ const FF6Battle = () => {
   const [selectedMenuItem, setSelectedMenuItem] = useState(0);
   const [battleLog, setBattleLog] = useState([`Battle Start! A wild ${monsterData.name} appears!`]);
   const [animating, setAnimating] = useState(null);
+  const [characterAnimations, setCharacterAnimations] = useState({});
   const [shakeMonster, setShakeMonster] = useState(false);
   const [spriteError, setSpriteError] = useState(false);
 
@@ -78,13 +80,36 @@ const FF6Battle = () => {
 
       const char = characters.find(c => c.id === currentTurn.id);
       const abilities = getCharacterAbilities(char);
+      const COLS = 5; // Grid has 5 columns
 
       if (e.key === 'ArrowUp') {
         e.preventDefault();
-        setSelectedMenuItem(prev => (prev - 1 + abilities.length) % abilities.length);
+        // Move up one row (5 items back)
+        setSelectedMenuItem(prev => {
+          const newIndex = prev - COLS;
+          return newIndex >= 0 ? newIndex : prev;
+        });
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
-        setSelectedMenuItem(prev => (prev + 1) % abilities.length);
+        // Move down one row (5 items forward)
+        setSelectedMenuItem(prev => {
+          const newIndex = prev + COLS;
+          return newIndex < abilities.length ? newIndex : prev;
+        });
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        // Move left
+        setSelectedMenuItem(prev => {
+          if (prev % COLS === 0) return prev; // Already at leftmost column
+          return prev - 1;
+        });
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        // Move right
+        setSelectedMenuItem(prev => {
+          if (prev % COLS === COLS - 1 || prev === abilities.length - 1) return prev; // At rightmost or last item
+          return prev + 1;
+        });
       } else if (e.key === 'Enter') {
         e.preventDefault();
         executeAbility(abilities[selectedMenuItem]);
@@ -186,10 +211,16 @@ const FF6Battle = () => {
     const damageResult = BattleCalculations.monsterAttack(monster, target);
     const damage = damageResult.damage;
 
+    // Set damaged animation
+    setCharacterAnimations(prev => ({ ...prev, [target.id]: 'damaged' }));
     setAnimating(`char-${target.id}`);
-    setTimeout(() => setAnimating(null), 300);
+    setTimeout(() => {
+      setAnimating(null);
+      // Reset to idle after damage
+      setCharacterAnimations(prev => ({ ...prev, [target.id]: 'idle' }));
+    }, 500);
 
-    setCharacters(prev => prev.map(c => 
+    setCharacters(prev => prev.map(c =>
       c.id === target.id ? { ...c, hp: Math.max(0, c.hp - damage) } : c
     ));
 
@@ -216,6 +247,21 @@ const FF6Battle = () => {
       setCurrentTurn(null);
       return;
     }
+
+    // Determine animation based on ability
+    let animation = 'swing'; // default
+    if (ability.type === 'magic') {
+      animation = 'chant';
+    } else if (ability.type === 'heal') {
+      animation = 'chant';
+    } else if (ability.type === 'buff' || ability.type === 'debuff') {
+      animation = 'skill';
+    } else if (ability.name === 'Rapid Shot' || ability.name === 'Aimed Shot') {
+      animation = 'missile';
+    }
+
+    // Set character animation
+    setCharacterAnimations(prev => ({ ...prev, [char.id]: animation }));
 
     // Deduct MP cost
     if (ability.mpCost > 0) {
@@ -273,6 +319,11 @@ const FF6Battle = () => {
       // Simplified buff system - just log for now
       addLog(`${char.name} uses ${ability.name}!`);
     }
+
+    // Reset animation back to idle after attack
+    setTimeout(() => {
+      setCharacterAnimations(prev => ({ ...prev, [char.id]: 'idle' }));
+    }, 600);
 
     // Reset character ATB and clear turn
     setTimeout(() => {
@@ -387,12 +438,16 @@ const FF6Battle = () => {
 
               return (
                 <div key={char.id} className="flex items-center gap-3">
-                  <div className={`text-4xl transition-all duration-300 ${
-                    animating === `char-${char.id}` ? 'brightness-150 scale-110' : ''
+                  <div className={`transition-all duration-300 ${
+                    animating === `char-${char.id}` ? 'brightness-150' : ''
                   } ${char.hp <= 0 ? 'opacity-30' : ''} ${
                     isActiveTurn ? '-translate-x-8' : ''
                   }`}>
-                    {char.sprite}
+                    <CharacterSprite
+                      characterName={char.name}
+                      animation={characterAnimations[char.id] || 'idle'}
+                      scale={1.5}
+                    />
                   </div>
 
                   <div className={`bg-black/70 border-2 p-2 min-w-[250px] transition-all ${
@@ -451,12 +506,11 @@ const FF6Battle = () => {
           const characterClass = getClass(char?.classType);
 
           return (
-            <div className="absolute bottom-24 left-1/2 transform -translate-x-1/2 bg-black/95 border-4 border-yellow-500 p-4 min-w-[400px]">
-              <div className="text-yellow-300 text-lg mb-3 text-center font-bold">
-                {char?.name}'s Turn
-                <span className="text-sm text-gray-400 ml-2">({characterClass?.name})</span>
+            <div className="absolute bottom-0 left-0 right-0 bg-black/95 border-t-4 border-yellow-500 p-3 z-10">
+              <div className="text-yellow-300 text-sm mb-2 text-center font-bold">
+                {char?.name}'s Turn ({characterClass?.name})
               </div>
-              <div className="space-y-2">
+              <div className="grid grid-cols-5 gap-2 max-w-4xl mx-auto">
                 {abilities.map((ability, idx) => {
                   const isSelected = idx === selectedMenuItem;
                   const canAfford = char.mp >= ability.mpCost;
@@ -468,29 +522,22 @@ const FF6Battle = () => {
                         executeAbility(ability);
                       }}
                       disabled={!canAfford}
-                      className={`w-full flex items-center gap-3 px-4 py-3 border-2 transition-all ${
+                      className={`flex flex-col items-center gap-1 px-2 py-2 border-2 transition-all ${
                         !canAfford
                           ? 'bg-gray-900 border-gray-700 text-gray-600 cursor-not-allowed'
                           : isSelected
-                            ? 'bg-blue-700 border-yellow-400 text-white scale-105'
+                            ? 'bg-blue-700 border-yellow-400 text-white'
                             : 'bg-gray-800 border-gray-600 text-gray-300 hover:bg-gray-700'
                       }`}
                     >
-                      <span className="text-2xl">{ability.icon}</span>
-                      <div className="flex-1 text-left">
-                        <div className="text-lg font-bold">{ability.name}</div>
-                        <div className="text-xs text-gray-400">{ability.description}</div>
-                      </div>
-                      <div className="text-sm text-cyan-400">
+                      <span className="text-xl">{ability.icon}</span>
+                      <div className="text-xs font-bold text-center">{ability.name}</div>
+                      <div className="text-xs text-cyan-400">
                         {ability.mpCost > 0 ? `${ability.mpCost} MP` : 'Free'}
                       </div>
-                      {isSelected && <span className="ml-2 text-yellow-400">◀</span>}
                     </button>
                   );
                 })}
-              </div>
-              <div className="text-gray-400 text-xs mt-3 text-center">
-                Use ↑↓ arrows and Enter, or click to select
               </div>
             </div>
           );
