@@ -10,12 +10,39 @@ const TILE_SIZE = 32; // pixels per tile
 const VIEWPORT_WIDTH = 15; // tiles visible horizontally
 const VIEWPORT_HEIGHT = 12; // tiles visible vertically
 
-const Town = () => {
-  // Load current map data (Map008 - Portia de Dos)
-  const currentMap = mapsData.find(m => m.id === 8);
+const Town = ({ onEnterBattle }) => {
+  // Load current map data (Map004 - Erik's House)
+  const currentMap = mapsData.find(m => m.id === 4);
   const currentTileset = tilesetsData.find(t => t && t.id === currentMap.tilesetId);
 
-  const [playerPos, setPlayerPos] = useState({ x: 10, y: 10 });
+  // Add a battle NPC to the map
+  const battleNPC = {
+    id: 999,
+    name: 'Battle Trainer',
+    x: 8,
+    y: 6,
+    pages: [{
+      image: {
+        characterName: 'Actor1',
+        characterIndex: 0,
+        direction: 2
+      },
+      list: [
+        { code: 101, parameters: ['Actor1', 0, 0, 2] },
+        { code: 401, parameters: ['Ready for battle training?'] },
+        { code: 401, parameters: ['Face me and press Enter to fight!'] },
+        { code: 0, parameters: [] }
+      ]
+    }]
+  };
+
+  // Add battle NPC to the current map's events
+  const enhancedMap = {
+    ...currentMap,
+    events: [...currentMap.events, battleNPC]
+  };
+
+  const [playerPos, setPlayerPos] = useState({ x: 8, y: 10 });
   const [playerDirection, setPlayerDirection] = useState(2); // 2=down, 4=left, 6=right, 8=up
   const [playerFrame, setPlayerFrame] = useState(1); // 0, 1, 2 for walk animation
   const [isMoving, setIsMoving] = useState(false);
@@ -36,10 +63,10 @@ const Town = () => {
   // Check collision with events or world boundaries
   const canMoveTo = (x, y) => {
     // Boundary check
-    if (x < 0 || x >= currentMap.width || y < 0 || y >= currentMap.height) return false;
+    if (x < 0 || x >= enhancedMap.width || y < 0 || y >= enhancedMap.height) return false;
 
     // Event collision check (NPCs, doors, etc.)
-    const eventAtPos = currentMap.events.find(e => e.x === x && e.y === y && e.pages[0]?.image?.characterName);
+    const eventAtPos = enhancedMap.events.find(e => e.x === x && e.y === y && e.pages[0]?.image?.characterName);
     if (eventAtPos) return false;
 
     // TODO: Add tilemap collision checking for walls/obstacles
@@ -76,10 +103,30 @@ const Town = () => {
     const targetY = playerPos.y + dy;
 
     // Find event at target position
-    const event = currentMap.events.find(e => e.x === targetX && e.y === targetY);
+    const event = enhancedMap.events.find(e => e.x === targetX && e.y === targetY);
 
     if (event && event.pages[0]) {
-      // Extract dialogue from event commands
+      // Check if this is the battle NPC
+      if (event.id === 999) {
+        // Show dialogue first
+        const dialogue = [];
+        for (const cmd of event.pages[0].list) {
+          if (cmd.code === 401) {
+            dialogue.push(cmd.parameters[0]);
+          }
+        }
+
+        if (dialogue.length > 0) {
+          setShowDialogue({
+            ...event,
+            dialogue,
+            isBattleNPC: true // Flag to trigger battle
+          });
+        }
+        return;
+      }
+
+      // Regular dialogue for other NPCs
       const dialogue = [];
       for (const cmd of event.pages[0].list) {
         if (cmd.code === 401) { // Text data
@@ -91,7 +138,7 @@ const Town = () => {
         setShowDialogue({ ...event, dialogue });
       }
     }
-  }, [playerPos, playerDirection, currentMap]);
+  }, [playerPos, playerDirection, enhancedMap, onEnterBattle]);
 
   // Keyboard controls
   useEffect(() => {
@@ -99,7 +146,13 @@ const Town = () => {
       if (showDialogue) {
         // Close dialogue on any key
         if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
+          const wasBattleNPC = showDialogue.isBattleNPC;
           setShowDialogue(null);
+
+          // Trigger battle if it was the battle NPC
+          if (wasBattleNPC && onEnterBattle) {
+            setTimeout(() => onEnterBattle(), 100);
+          }
         }
         return;
       }
@@ -145,7 +198,7 @@ const Town = () => {
   const renderTown = () => {
     return (
       <TileMap
-        mapData={currentMap}
+        mapData={enhancedMap}
         tilesetData={currentTileset}
         cameraX={cameraX}
         cameraY={cameraY}
@@ -159,7 +212,7 @@ const Town = () => {
 
   // Render NPCs from map events
   const renderNPCs = () => {
-    return currentMap.events
+    return enhancedMap.events
       .filter(event => event.pages[0]?.image?.characterName) // Only render events with sprites
       .filter(event => {
         // Only render events within viewport

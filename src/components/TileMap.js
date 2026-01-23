@@ -2,16 +2,26 @@
  * TileMap Renderer for RPG Maker MV maps
  *
  * RPG Maker MV Tile ID System:
- * - Tile IDs are organized in layers
- * - Each map has 6 layers (4 ground layers + 2 overhead layers)
- * - Tilesets define which graphics to use
+ * - 0: Empty
+ * - 1536-1791: A5 (normal tiles, 256 tiles)
+ * - 2048-2815: A1 (animated water/waterfalls, autotiles)
+ * - 2816-4351: A2 (ground autotiles, 1536 tiles)
+ * - 4352-5887: A3 (building autotiles, 1536 tiles)
+ * - 5888-8191: A4 (wall autotiles, 2304 tiles)
+ * - 5120-8191: B (regular tiles, 3072 tiles) -- NOTE: Overlaps with A4!
+ * - 8192+: C (upper layer tiles)
  *
- * Simplified rendering for performance:
- * - We'll render the combined tilemap as a single canvas
- * - Cache the rendered map for performance
+ * The actual ranges in RPG Maker are:
+ * - A5: 1536-1791 (256 tiles)
+ * - A1: 2048-2815 (autotiles)
+ * - A2: 2816-4351 (autotiles)
+ * - A3: 4352-5887 (autotiles)
+ * - A4: 5888-8191 (autotiles)
+ * - B: 0-255 offset from 5120 = 5120-5375 for first row, etc.
+ * - C: 8192+
  */
 
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const TileMap = ({
   mapData,
@@ -29,46 +39,53 @@ const TileMap = ({
 
   // Load tileset images
   useEffect(() => {
-    if (!tilesetData) return;
+    if (!tilesetData || !tilesetData.tilesetNames) {
+      console.warn('No tileset data available');
+      return;
+    }
 
     const loadTilesetImages = async () => {
       const images = {};
       const loadPromises = [];
 
-      // Load tileset B (main ground/decoration tiles)
-      if (tilesetData.tilesetNames && tilesetData.tilesetNames[5]) {
-        const imgB = new Image();
-        const loadPromise = new Promise((resolve, reject) => {
-          imgB.onload = () => {
-            images.B = imgB;
-            resolve();
-          };
-          imgB.onerror = reject;
-        });
-        imgB.src = `/assets/tilesets/${tilesetData.tilesetNames[5]}.png`;
-        loadPromises.push(loadPromise);
-      }
+      // Load all available tilesets
+      const tilesetMap = {
+        0: 'A1', 1: 'A2', 2: 'A3', 3: 'A4', 4: 'A5', 5: 'B', 6: 'C'
+      };
 
-      // Load tileset C (upper layer)
-      if (tilesetData.tilesetNames && tilesetData.tilesetNames[6]) {
-        const imgC = new Image();
-        const loadPromise = new Promise((resolve, reject) => {
-          imgC.onload = () => {
-            images.C = imgC;
-            resolve();
-          };
-          imgC.onerror = reject;
-        });
-        imgC.src = `/assets/tilesets/${tilesetData.tilesetNames[6]}.png`;
-        loadPromises.push(loadPromise);
+      for (let i = 0; i < tilesetData.tilesetNames.length; i++) {
+        const name = tilesetData.tilesetNames[i];
+        if (name && name.trim() !== '') {
+          const img = new Image();
+          const key = tilesetMap[i] || `tileset_${i}`;
+
+          const loadPromise = new Promise((resolve, reject) => {
+            img.onload = () => {
+              images[key] = img;
+              console.log(`Loaded tileset ${key}: ${name} (${img.width}×${img.height})`);
+              resolve();
+            };
+            img.onerror = (e) => {
+              console.error(`Failed to load tileset ${key}: ${name}`, e);
+              reject(e);
+            };
+          });
+
+          img.src = `/assets/tilesets/${name}.png`;
+          loadPromises.push(loadPromise);
+        }
       }
 
       try {
         await Promise.all(loadPromises);
         setTilesetImages(images);
         setIsLoaded(true);
+        console.log('All tilesets loaded:', Object.keys(images));
       } catch (error) {
-        console.error('Failed to load tilesets:', error);
+        console.error('Failed to load some tilesets:', error);
+        // Still set loaded even if some failed
+        setTilesetImages(images);
+        setIsLoaded(true);
       }
     };
 
@@ -82,8 +99,9 @@ const TileMap = ({
     const canvas = canvasRef.current;
     const ctx = canvas.getContext('2d');
 
-    // Clear canvas
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // Fill with background color
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     // Calculate visible tile range
     const startX = Math.max(0, Math.floor(cameraX));
@@ -95,7 +113,7 @@ const TileMap = ({
     const layerSize = mapData.width * mapData.height;
 
     // Render tiles layer by layer
-    for (let layer = 0; layer < 4; layer++) { // First 4 layers (ground)
+    for (let layer = 0; layer < 6; layer++) { // All 6 layers
       for (let y = startY; y < endY; y++) {
         for (let x = startX; x < endX; x++) {
           const index = (y * mapData.width + x) + (layer * layerSize);
@@ -110,50 +128,72 @@ const TileMap = ({
   }, [isLoaded, mapData, cameraX, cameraY, viewportWidth, viewportHeight, tilesetImages]);
 
   const renderTile = (ctx, tileId, screenX, screenY) => {
-    // Simplified tile rendering
-    // RPG Maker tile IDs are complex - we'll use a basic approach
-
-    // Tile ID ranges:
-    // 0: Empty
-    // 1-8: A1 (animated)
-    // 2048-4095: A2
-    // 2816-4351: A3
-    // 4096-5119: A4
-    // 1536-1791: A5
-    // 5120-8191: B
-    // 8192-13311: C
-
     const TILE_SIZE = 48; // RPG Maker tile size
 
-    if (tileId >= 5120 && tileId < 8192 && tilesetImages.B) {
-      // Tileset B
-      const localId = tileId - 5120;
-      const tilesPerRow = tilesetImages.B.width / TILE_SIZE;
-      const srcX = (localId % tilesPerRow) * TILE_SIZE;
-      const srcY = Math.floor(localId / tilesPerRow) * TILE_SIZE;
+    // Determine which tileset and position
+    let tileset = null;
+    let localId = 0;
 
-      ctx.drawImage(
-        tilesetImages.B,
-        srcX, srcY, TILE_SIZE, TILE_SIZE,
-        screenX * tileSize, screenY * tileSize, tileSize, tileSize
-      );
-    } else if (tileId >= 8192 && tilesetImages.C) {
-      // Tileset C
-      const localId = tileId - 8192;
-      const tilesPerRow = tilesetImages.C.width / TILE_SIZE;
-      const srcX = (localId % tilesPerRow) * TILE_SIZE;
-      const srcY = Math.floor(localId / tilesPerRow) * TILE_SIZE;
+    if (tileId >= 8192) {
+      // Tileset C (upper layer)
+      tileset = tilesetImages.C;
+      localId = tileId - 8192;
+    } else if (tileId >= 5888) {
+      // A4 (walls)
+      tileset = tilesetImages.A4;
+      localId = tileId - 5888;
+    } else if (tileId >= 5120) {
+      // Tileset B (main tiles) - but check if it's actually A4
+      if (tileId >= 5888) {
+        tileset = tilesetImages.A4;
+        localId = tileId - 5888;
+      } else {
+        tileset = tilesetImages.B;
+        localId = tileId - 5120;
+      }
+    } else if (tileId >= 4352) {
+      // A3 (buildings)
+      tileset = tilesetImages.A3;
+      localId = tileId - 4352;
+    } else if (tileId >= 2816) {
+      // A2 (ground)
+      tileset = tilesetImages.A2;
+      localId = tileId - 2816;
+    } else if (tileId >= 2048) {
+      // A1 (animated water)
+      tileset = tilesetImages.A1;
+      localId = tileId - 2048;
+    } else if (tileId >= 1536) {
+      // A5 (normal tiles)
+      tileset = tilesetImages.A5;
+      localId = tileId - 1536;
+    }
 
-      ctx.drawImage(
-        tilesetImages.C,
-        srcX, srcY, TILE_SIZE, TILE_SIZE,
-        screenX * tileSize, screenY * tileSize, tileSize, tileSize
-      );
+    if (tileset && tileset.complete) {
+      const tilesPerRow = tileset.width / TILE_SIZE;
+      if (tilesPerRow > 0) {
+        const srcX = (localId % tilesPerRow) * TILE_SIZE;
+        const srcY = Math.floor(localId / tilesPerRow) * TILE_SIZE;
+
+        // Make sure we're not drawing outside the tileset
+        if (srcX < tileset.width && srcY < tileset.height) {
+          ctx.drawImage(
+            tileset,
+            srcX, srcY, TILE_SIZE, TILE_SIZE,
+            screenX * tileSize, screenY * tileSize, tileSize, tileSize
+          );
+        }
+      }
     } else {
-      // Fallback: render a colored square based on tile ID
+      // Debug: draw colored squares for missing tiles
       const hue = (tileId * 37) % 360;
-      ctx.fillStyle = `hsl(${hue}, 50%, 40%)`;
+      ctx.fillStyle = `hsl(${hue}, 60%, 30%)`;
       ctx.fillRect(screenX * tileSize, screenY * tileSize, tileSize, tileSize);
+
+      // Draw tile ID for debugging
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '8px monospace';
+      ctx.fillText(tileId.toString(), screenX * tileSize + 2, screenY * tileSize + 10);
     }
   };
 

@@ -583,12 +583,22 @@ const FF6Battle = ({ onReturnToTown }) => {
               <div className="text-yellow-200 text-lg">
                 {monster.hp <= 0 ? 'The party is victorious!' : 'The party has fallen...'}
               </div>
-              <button
-                onClick={startNewBattle}
-                className="mt-6 bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 border-2 border-blue-400 transition-colors font-bold"
-              >
-                ⚔️ New Battle
-              </button>
+              <div className="flex gap-4 mt-6">
+                <button
+                  onClick={startNewBattle}
+                  className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 border-2 border-blue-400 transition-colors font-bold"
+                >
+                  ⚔️ New Battle
+                </button>
+                {onReturnToTown && (
+                  <button
+                    onClick={onReturnToTown}
+                    className="bg-green-600 hover:bg-green-700 text-white px-6 py-2 border-2 border-green-400 transition-colors font-bold"
+                  >
+                    🏠 Return to Town
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         )}

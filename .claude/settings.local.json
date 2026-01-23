@@ -5,7 +5,8 @@
       "Bash(python:*)",
       "Bash(node scripts/extractTownData.js:*)",
       "Bash(node scripts/extractAllGameData.js:*)",
-      "Bash(du -sh:*)"
+      "Bash(du -sh:*)",
+      "Bash(node -e:*)"
     ]
   }
 }
